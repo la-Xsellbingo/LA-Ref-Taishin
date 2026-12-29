@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LA通路 個人專屬轉介連結生產器</title>
+<style>
+:root{--bg:#faf5f4;--card:#fff;--ink:#2b1a1a;--sub:#6f5b5a;--line:#ead9d7;--brand:#c8102e;--brand-ink:#fff;--soft:#fbe6e6;--err:#9a3412;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1112;--card:#261a1b;--ink:#f5e9e8;--sub:#c0a8a6;--line:#3d2b2c;--brand:#ff5c6c;--brand-ink:#2a0508;--soft:#3a1f22;--err:#ffb27a}}
+:root[data-theme="dark"]{--bg:#1a1112;--card:#261a1b;--ink:#f5e9e8;--sub:#c0a8a6;--line:#3d2b2c;--brand:#ff5c6c;--brand-ink:#2a0508;--soft:#3a1f22;--err:#ffb27a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.6}
+main{max-width:480px;margin:0 auto;padding:24px 18px 48px}
+h1{font-size:1.5rem;margin:0 0 4px;letter-spacing:.02em}
+p.lead{color:var(--sub);margin:0 0 20px;font-size:.95rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+label{display:block;font-weight:600;font-size:.9rem;margin:0 0 6px}
+input{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-bottom:14px;text-transform:uppercase}
+input:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+button,.btn{display:block;width:100%;text-align:center;font:inherit;font-weight:600;padding:13px;border-radius:10px;border:1px solid var(--brand);background:var(--brand);color:var(--brand-ink);cursor:pointer;text-decoration:none;margin-top:8px}
+.btn.ghost,button.ghost{background:transparent;color:var(--brand)}
+.err{color:var(--err);font-size:.9rem;min-height:1.2em;margin:0 0 6px}
+.url{word-break:break-all;font-size:.85rem;background:var(--soft);padding:10px 12px;border-radius:10px;color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prod{display:block;text-decoration:none;color:inherit}
+.prod h2{font-size:1.1rem;margin:0 0 2px}.prod span{color:var(--sub);font-size:.9rem}
+.prod .btn{margin-top:12px}
+.hint{color:var(--sub);font-size:.8rem;text-align:center;margin-top:18px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section id="staff">
+  <h1>LA通路 個人專屬轉介連結生產器</h1>
+  <p class="lead">輸入組織代碼與員編，一次取得你的專屬分享連結。</p>
+  <div class="card">
+    <label for="nick">暱稱</label>
+    <input id="nick" autocomplete="off" placeholder="例：保你平安阿豪" maxlength="12" style="text-transform:none">
+    <label for="org">組織代碼</label>
+    <input id="org" autocomplete="off" placeholder="例：AX2188" maxlength="6">
+    <label for="eid">新光員編</label>
+    <input id="eid" autocomplete="off" placeholder="例：TS6688" maxlength="6">
+    <p class="err" id="err" role="alert"></p>
+    <button id="gen">產生我的專屬連結</button>
+  </div>
+  <div class="card" id="result" hidden>
+    <label>分享給客戶的連結</label>
+    <div class="url" id="shareUrl"></div>
+    <div class="row">
+      <button id="copy">複製連結</button>
+      <a class="btn ghost" id="line" target="_blank" rel="noopener">分享到 LINE</a>
+    </div>
+    <button class="ghost" id="preview">預覽客戶看到的畫面</button>
+  </div>
+</section>
+
+<section id="customer" hidden>
+  <h1>選擇您想申辦的服務</h1>
+  <p class="lead" id="cLead">由專屬業務人員為您推薦，點選即可前往申辦。</p>
+  <div id="prods"></div>
+  <p class="hint" id="back" hidden><a href="#" id="backLink" style="color:var(--brand)">返回業務員產生頁</a></p>
+</section>
+</main>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var PRODUCTS=[
+    {n:"台新信用卡",d:"線上申辦信用卡",u:function(o,e){return "https://www.taishinbank.com.tw/eService/CreditCardAP/apply/sc.jsp?sc=SKLK"+e+"&pr=&sl="+o}},
+    {n:"Richart 數位帳戶",d:"手機線上開戶",u:function(o,e){return "https://richart.tw/tsdib-openaccount/open-account/validate-channel-data?productChannel=A&sc=SKL"+e}},
+    {n:"台新證券",d:"線上開立證券戶",u:function(o,e){return "https://eopen.tssco.com.tw/eopen/?openExternalBrowser=1#/home?ReferralOffice=&ReferralCompany=2&ReferralCode="+e+"&ActivityCode=&Clerk=&SaleEmpId=&BranchId=&bankBranch=&VersionType=3&MProId="}}
+  ];
+  var eRe=/^[A-Z]{2}[0-9]{4}$/,DEF="14L000",ORGS=["AX2131","AX2133","AX2140","AX2141","AX2145","AX2151","AX2406","AX2408","AX2606","AX2710","AX2126","AX2129","AX2306","AX2307","AX2308","AX2411","AX2603","AX2708","AX2709",
+    /* 內勤 */ "1!B001","14K000","14M000","14S000","14N000","14L000","A01000","A02000"];
+  function fixOrg(o){return ORGS.indexOf(o)>-1?o:DEF}
+  var BASE_URL=""; /* 嵌入 WEBA 時，請填入該頁正式網址，例如 "https://my.weba.cloud/xxxx" */
+  function base(){if(BASE_URL)return BASE_URL;var h=location.href;if(/^(about|blob|data):/.test(h)){try{h=window.top.location.href}catch(x){h=document.referrer||h}}return h.split("#")[0].split("?")[0]}
+  function getHash(){var h=location.hash;if(!h){try{h=window.top.location.hash}catch(x){}}return h||""}
+  function enc(s){if(!s)return "";return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+  function dec(s){if(!s)return "";try{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return decodeURIComponent(escape(atob(s)))}catch(x){return ""}}
+  function parse(){
+    var t=getHash().replace(/^#/,"").replace(/%21/g,"!"); /* 1!B001 的 ! 在連結裡寫成 %21 */
+    if(!t){var q=new URLSearchParams(location.search);t=(q.get("o")||"")+"."+(q.get("e")||"")+"."+(q.get("n")||"")}
+    var p=t.split(".");
+    if(p.length===1)p=t.split("-");
+    var o=(p[0]||"").toUpperCase(),e=(p[1]||"").toUpperCase();
+    return eRe.test(e)?{o:fixOrg(o),e:e,n:dec(p[2])}:null;
+  }
+  function showCustomer(c,fromStaff){
+    $("staff").hidden=true;$("customer").hidden=false;$("back").hidden=!fromStaff;
+    $("cLead").textContent=c.n?"由 "+c.n+" 為您推薦，點選即可前往申辦。":"由專屬業務人員為您推薦，點選即可前往申辦。";
+    $("prods").innerHTML="";
+    PRODUCTS.forEach(function(p){
+      var a=document.createElement("div");a.className="card";
+      a.innerHTML='<div class="prod"><h2></h2><span></span><a class="btn" target="_blank" rel="noopener">前往申辦</a></div>';
+      a.querySelector("h2").textContent=(c.n?c.n+"的 ":"")+p.n;a.querySelector("span").textContent="推薦專屬連結";
+      a.querySelector("a").href=p.u(c.o,c.e);
+      $("prods").appendChild(a);
+    });
+    window.scrollTo(0,0);
+  }
+  function route(){
+    var c=parse();
+    if(c){showCustomer(c,false)}else{$("customer").hidden=true;$("staff").hidden=false}
+  }
+  $("gen").onclick=function(){
+    var o=$("org").value.trim().toUpperCase(),e=$("eid").value.trim().toUpperCase(),n=$("nick").value.trim();
+    if(!eRe.test(e)){$("err").textContent="新光員編格式不正確，需為 2 碼英文加 4 碼數字，例如 TS6688。";$("result").hidden=true;return}
+    o=fixOrg(o);
+    $("err").textContent="";
+    var url=base()+"#"+o.replace(/!/g,"%21")+"."+e+(n?"."+enc(n):"");
+    $("shareUrl").textContent=url;
+    $("line").href="https://line.me/R/share?text="+encodeURIComponent((n?n+" ":"")+"為您推薦專屬申辦連結，信用卡、數位帳戶、證券可自由選擇：\n"+url);
+    $("result").hidden=false;
+    try{localStorage.setItem("ref_last",JSON.stringify({o:o,e:e,n:n}))}catch(x){}
+  };
+  $("copy").onclick=function(){
+    var u=$("shareUrl").textContent,b=$("copy");
+    function done(){b.textContent="已複製";setTimeout(function(){b.textContent="複製連結"},1800)}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(done,fb)}else fb();
+    function fb(){var t=document.createElement("textarea");t.value=u;document.body.appendChild(t);t.select();try{document.execCommand("copy");done()}catch(x){}document.body.removeChild(t)}
+  };
+  $("preview").onclick=function(){showCustomer({o:fixOrg($("org").value.trim().toUpperCase()),e:$("eid").value.trim().toUpperCase(),n:$("nick").value.trim()},true)};
+  $("backLink").onclick=function(ev){ev.preventDefault();$("customer").hidden=true;$("staff").hidden=false};
+  try{var s=JSON.parse(localStorage.getItem("ref_last")||"null");if(s){$("org").value=s.o;$("eid").value=s.e;$("nick").value=s.n||""}}catch(x){}
+  window.addEventListener("hashchange",route);route();
+})();
+</script>
+</body>
+</html>
